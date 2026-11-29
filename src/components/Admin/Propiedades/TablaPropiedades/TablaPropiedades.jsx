@@ -1,4 +1,5 @@
 
+import { Link } from 'react-router-dom';
 import {
     House,
     MapPin,
@@ -218,26 +219,37 @@ const TablaPropiedades = ({ propiedades }) => {
 
                             {/* Acciones */}
                             <td className="px-5 py-4">
-
                                 <div className="flex items-center gap-1">
 
-                                    {acciones.map(accion => {
+                                    {acciones.map((accion) => {
 
                                         const Icon = accion.icon;
+
+                                        if (
+                                            accion.nombre === 'Editar propiedad' &&
+                                            propiedad.estado === 'activa'
+                                        ) {
+                                            return (
+                                                <Link
+                                                    key={accion.nombre}
+                                                    to={`/admin/propiedades/${propiedad.id_propiedad}/editar`}
+                                                    title="Editar propiedad"
+                                                    aria-label="Editar propiedad"
+                                                    className={`rounded-lg p-2 transition ${accion.color}`}
+                                                >
+                                                    <Icon size={18} />
+                                                </Link>
+                                            );
+                                        }
 
                                         return (
                                             <button
                                                 key={accion.nombre}
                                                 type="button"
                                                 disabled
-                                                title={`${accion.nombre} (próximamente)`}
+                                                title={`${accion.nombre} (no disponible)`}
                                                 aria-label={accion.nombre}
-                                                className={`
-                                                    rounded-lg p-2 transition
-                                                    disabled:cursor-not-allowed
-                                                    disabled:opacity-40
-                                                    ${accion.color}
-                                                `}
+                                                className={`rounded-lg p-2 transition disabled:cursor-not-allowed disabled:opacity-40 ${accion.color}`}
                                             >
                                                 <Icon size={18} />
                                             </button>
@@ -245,9 +257,7 @@ const TablaPropiedades = ({ propiedades }) => {
                                     })}
 
                                 </div>
-
                             </td>
-
                         </tr>
 
                     ))}

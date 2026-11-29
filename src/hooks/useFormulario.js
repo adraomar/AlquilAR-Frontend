@@ -25,32 +25,39 @@ const VALORES_INICIALES = {
 
 const useFormularioPropiedad = ({
     datosIniciales = {},
-    onGuardar
+    onGuardar,
+    confirmarGuardado = false,
+    requiereCambios = false
 }) => {
 
-    const [formulario, setFormulario] = useState(() => ({
+    const [valoresOriginales] = useState(() => ({
         ...VALORES_INICIALES,
         ...datosIniciales
     }));
+
+    const [formulario, setFormulario] = useState(
+        () => ({ ...valoresOriginales })
+    );
 
     const [errores, setErrores] = useState({});
     const [error, setError] = useState('');
     const [guardando, setGuardando] = useState(false);
 
+    const [confirmacionAbierta, setConfirmacionAbierta] =
+        useState(false);
+
+    // Detectar modificaciones
+    const hayCambios = Object.keys(VALORES_INICIALES).some(
+        campo => formulario[campo] !== valoresOriginales[campo]
+    );
+
     const manejarCambio = (e) => {
 
-        const {
-            name,
-            value,
-            type,
-            checked
-        } = e.target;
+        const { name, value, type, checked } = e.target;
 
         setFormulario(prev => ({
             ...prev,
-            [name]: type === 'checkbox'
-                ? checked
-                : value
+            [name]: type === 'checkbox' ? checked : value
         }));
 
         setErrores(prev => ({
@@ -61,11 +68,44 @@ const useFormularioPropiedad = ({
         setError('');
     };
 
+    // Ejecutar el guardado definitivo
+    const ejecutarGuardado = async () => {
+
+        if (guardando) return;
+
+        setConfirmacionAbierta(false);
+
+        try {
+
+            setGuardando(true);
+            setError('');
+
+            const datos = prepararDatosPropiedad(formulario);
+
+            await onGuardar(datos);
+
+        } catch (error) {
+
+            setError(
+                error.message ||
+                'Ocurrió un error al guardar la propiedad'
+            );
+
+        } finally {
+
+            setGuardando(false);
+
+        }
+    };
+
+    // Validar antes de solicitar confirmación
     const manejarSubmit = async (e) => {
 
         e.preventDefault();
 
         if (guardando) return;
+
+        if (requiereCambios && !hayCambios) return;
 
         setError('');
 
@@ -82,26 +122,19 @@ const useFormularioPropiedad = ({
             return;
         }
 
-        try {
+        if (confirmarGuardado) {
 
-            setGuardando(true);
+            setConfirmacionAbierta(true);
 
-            const datos = prepararDatosPropiedad(formulario);
+        } else {
 
-            await onGuardar(datos);
-
-        } catch (err) {
-
-            setError(
-                err.message ||
-                'Ocurrió un error al guardar la propiedad'
-            );
-
-        } finally {
-
-            setGuardando(false);
+            await ejecutarGuardado();
 
         }
+    };
+
+    const cancelarConfirmacion = () => {
+        setConfirmacionAbierta(false);
     };
 
     return {
@@ -109,8 +142,12 @@ const useFormularioPropiedad = ({
         errores,
         error,
         guardando,
+        hayCambios,
+        confirmacionAbierta,
         manejarCambio,
-        manejarSubmit
+        manejarSubmit,
+        ejecutarGuardado,
+        cancelarConfirmacion
     };
 };
 

@@ -78,3 +78,55 @@ export const crearPropiedad = async (token, datos) => {
     return resultado.data;
 };
 
+export const obtenerPropiedad = async (token, id, signal) => {
+    const response = await fetch(
+        `${API_URL}/propiedades/${encodeURIComponent(id)}`,
+        {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${token}`
+            },
+            signal
+        }
+    );
+
+    const resultado = await response.json();
+
+    if (!response.ok || !resultado.success) {
+        const error = new Error(
+            resultado.message || 'No se pudo obtener la propiedad'
+        );
+
+        error.status = response.status;
+        throw error;
+    }
+
+    return resultado.data;
+};
+
+export const actualizarPropiedad = async (token, id, datos) => {
+    const response = await fetch(
+        `${API_URL}/propiedades/${encodeURIComponent(id)}`,
+        {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`
+            },
+            body: JSON.stringify(datos)
+        }
+    );
+
+    const resultado = await response.json();
+
+    if (!response.ok || !resultado.success) {
+        const error = new Error(
+            resultado.message || 'No se pudo actualizar la propiedad'
+        );
+
+        error.status = response.status;
+        throw error;
+    }
+
+    return resultado.data;
+};

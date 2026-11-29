@@ -20,7 +20,6 @@ const Catalogo = () => {
     const [propiedades, setPropiedades] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState('');
-
     const [busqueda, setBusqueda] = useState('');
     const [operacion, setOperacion] = useState('todas');
 

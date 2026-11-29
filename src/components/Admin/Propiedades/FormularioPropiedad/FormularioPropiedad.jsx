@@ -1,5 +1,6 @@
 
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 
 import {
     Building2,
@@ -18,6 +19,7 @@ import {
 
 import CampoFormulario from '../CampoFormulario/CampoFormulario';
 import SeccionFormulario from '../SeccionFormulario/SeccionFormulario';
+import ModalConfirmacion from '../../../ModalConfirmacion/ModalConfirmacion';
 
 import useFormularioPropiedad from '../../../../hooks/useFormulario';
 
@@ -43,16 +45,26 @@ const FormularioPropiedad = ({
     modo = 'crear'
 }) => {
 
+    const navigate = useNavigate();
+    const esEdicion = modo === 'editar';
+    const [confirmarSalida, setConfirmarSalida] = useState(false);
+
     const {
         formulario,
         errores,
         error,
         guardando,
+        hayCambios,
+        confirmacionAbierta,
         manejarCambio,
-        manejarSubmit
+        manejarSubmit,
+        ejecutarGuardado,
+        cancelarConfirmacion
     } = useFormularioPropiedad({
         datosIniciales,
-        onGuardar
+        onGuardar,
+        confirmarGuardado: true,
+        requiereCambios: esEdicion
     });
 
     const campo = (name) => ({
@@ -61,6 +73,52 @@ const FormularioPropiedad = ({
         onChange: manejarCambio,
         error: errores[name]
     });
+
+    const manejarCancelar = () => {
+
+        if (guardando) return;
+
+        if (hayCambios) {
+
+            setConfirmarSalida(true);
+            return;
+
+        }
+
+        navigate('/admin/propiedades');
+    };
+
+    const descartarCambios = () => {
+        setConfirmarSalida(false);
+        navigate('/admin/propiedades');
+    };
+
+    useEffect(() => {
+
+        if (!hayCambios) return;
+
+        const advertirSalida = (e) => {
+
+            e.preventDefault();
+            e.returnValue = '';
+
+        };
+
+        window.addEventListener(
+            'beforeunload',
+            advertirSalida
+        );
+
+        return () => {
+
+            window.removeEventListener(
+                'beforeunload',
+                advertirSalida
+            );
+
+        };
+
+    }, [hayCambios]);
 
     return (
         <form
@@ -304,53 +362,100 @@ const FormularioPropiedad = ({
 
             )}
 
+            {esEdicion && hayCambios && !guardando && (
+                <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-700">
+
+                    <AlertCircle size={19} className="shrink-0" />
+
+                    Tenés cambios pendientes de guardar.
+
+                </div>
+            )}
+
             {/* Acciones */}
-            <div className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-200 pt-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
 
-                {guardando ? (
-
-                    <span className="rounded-xl border border-gray-200 px-6 py-3 text-sm text-gray-400">
-                        Cancelar
-                    </span>
-
-                ) : (
-
-                    <Link
-                        to="/admin/propiedades"
-                        className="rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-100"
-                    >
-                        Cancelar
-                    </Link>
-
-                )}
+                <button
+                    type="button"
+                    onClick={manejarCancelar}
+                    disabled={guardando}
+                    className="cursor-pointer rounded-xl border border-gray-200 bg-white px-6 py-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    Cancelar
+                </button>
 
                 <button
                     type="submit"
-                    disabled={guardando}
-                    className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#E11D2E] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    disabled={
+                        guardando ||
+                        (esEdicion && !hayCambios)
+                    }
+                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#E11D2E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-
                     {guardando ? (
-
                         <LoaderCircle
-                            size={19}
+                            size={18}
                             className="animate-spin"
                         />
-
                     ) : (
-
-                        <Save size={19} />
-
+                        <Save size={18} />
                     )}
 
-                    {guardando
-                        ? 'Guardando...'
-                        : textoBoton
-                    }
+                    {guardando ? 'Guardando...' : textoBoton}
 
                 </button>
 
             </div>
+
+
+
+            {/* Confirmar registro o edición */}
+            <ModalConfirmacion
+                abierto={confirmacionAbierta}
+
+                titulo={
+                    esEdicion
+                        ? '¿Guardar cambios?'
+                        : '¿Registrar propiedad?'
+                }
+
+                mensaje={
+                    esEdicion
+                        ? 'Se actualizará la información de la propiedad seleccionada. ¿Deseás continuar?'
+                        : 'Se registrará una nueva propiedad en el sistema. ¿Deseás continuar?'
+                }
+
+                textoConfirmar={
+                    esEdicion
+                        ? 'Confirmar cambios'
+                        : 'Registrar propiedad'
+                }
+
+                textoCancelar="Cancelar"
+
+                variante={
+                    esEdicion
+                        ? 'guardar'
+                        : 'crear'
+                }
+
+                procesando={guardando}
+                onConfirmar={ejecutarGuardado}
+                onCancelar={cancelarConfirmacion}
+            />
+
+
+            {/* Confirmar descarte de cambios */}
+            <ModalConfirmacion
+                abierto={confirmarSalida}
+                titulo="Cambios sin guardar"
+                mensaje="Realizaste modificaciones que todavía no fueron guardadas. Si abandonás esta página, perderás los cambios."
+                textoConfirmar="Descartar cambios"
+                textoCancelar="Seguir editando"
+                variante="advertencia"
+                onConfirmar={descartarCambios}
+                onCancelar={() => setConfirmarSalida(false)}
+            />
 
         </form>
     );

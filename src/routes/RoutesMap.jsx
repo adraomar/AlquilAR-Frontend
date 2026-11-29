@@ -13,6 +13,7 @@ import AccesoDenegado from '../pages/AccesoDenegado';
 import Dashboard from '../pages/Admin/Dashboard.jsx';
 import ListadoPropiedades from '../pages/Admin/Propiedades/ListadoPropiedades';
 import NuevaPropiedad from '../pages/Admin/Propiedades/NuevaPropiedad';
+import EditarPropiedad from '../pages/Admin/Propiedades/EditarPropiedad';
 import ListadoPublicaciones from '../pages/Admin/Publicaciones/ListadoPublicaciones';
 
 // Layouts
@@ -110,6 +111,11 @@ const RoutesMap = () => {
                             <Route
                                 path="propiedades/nueva"
                                 element={<NuevaPropiedad />}
+                            />
+
+                            <Route 
+                                path="propiedades/:id/editar" 
+                                element={<EditarPropiedad/>} 
                             />
 
                             <Route
