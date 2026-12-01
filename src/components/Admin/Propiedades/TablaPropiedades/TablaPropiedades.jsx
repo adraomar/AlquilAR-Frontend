@@ -12,7 +12,10 @@ import {
 
 const SERVER_URL = import.meta.env.VITE_SERVER_URL;
 
-const TablaPropiedades = ({ propiedades }) => {
+const TablaPropiedades = ({
+    propiedades,
+    onDesactivar
+}) => {
 
     const acciones = [
         {
@@ -224,6 +227,24 @@ const TablaPropiedades = ({ propiedades }) => {
                                     {acciones.map((accion) => {
 
                                         const Icon = accion.icon;
+
+                                        if (
+                                            accion.nombre === 'Desactivar propiedad' &&
+                                            propiedad.estado === 'activa'
+                                        ) {
+                                            return (
+                                                <button
+                                                    key={accion.nombre}
+                                                    type="button"
+                                                    onClick={() => onDesactivar(propiedad)}
+                                                    title="Desactivar propiedad"
+                                                    aria-label="Desactivar propiedad"
+                                                    className={`cursor-pointer rounded-lg p-2 transition ${accion.color}`}
+                                                >
+                                                    <Icon size={18} />
+                                                </button>
+                                            );
+                                        }
 
                                         if (
                                             accion.nombre === 'Editar propiedad' &&

@@ -16,11 +16,15 @@ import {
 
 import useDocumentTitle from '../../../hooks/useDocumentTitle';
 import usePropiedades from '../../../hooks/usePropiedades';
+import useAuth from '../../../hooks/useAuth';
 
 import StatCard from '../../../components/admin/StatCard/StatCard';
 import FiltrosPropiedades from '../../../components/Admin/Propiedades/FiltrosPropiedades/FiltrosPropiedades';
 import TablaPropiedades from '../../../components/Admin/Propiedades/TablaPropiedades/TablaPropiedades';
 import Paginacion from '../../../components/Paginacion/Paginacion';
+import ModalConfirmacion from '../../../components/ModalConfirmacion/ModalConfirmacion';
+
+import { desactivarPropiedad } from '../../../services/propiedades.api';
 
 const ListadoPropiedades = () => {
 
@@ -42,8 +46,69 @@ const ListadoPropiedades = () => {
 
     const location = useLocation();
     const navigate = useNavigate();
-
     const [mensaje, setMensaje] = useState('');
+    const { token, logout } = useAuth();
+    const [propiedadSeleccionada, setPropiedadSeleccionada] = useState(null);
+    const [desactivando, setDesactivando] = useState(false);
+    const [errorDesactivacion, setErrorDesactivacion] = useState('');
+
+    const solicitarDesactivacion = (propiedad) => {
+
+        setErrorDesactivacion('');
+        setPropiedadSeleccionada(propiedad);
+    };
+
+    const cancelarDesactivacion = () => {
+
+        if (desactivando) return;
+
+        setPropiedadSeleccionada(null);
+    };
+
+    const confirmarDesactivacion = async () => {
+
+        if (!propiedadSeleccionada || desactivando) return;
+
+        try {
+
+            setDesactivando(true);
+            setErrorDesactivacion('');
+            setMensaje('');
+
+            await desactivarPropiedad(
+                token,
+                propiedadSeleccionada.id_propiedad
+            );
+
+            setPropiedadSeleccionada(null);
+
+            setMensaje(
+                'Propiedad desactivada correctamente'
+            );
+
+            recargar();
+
+        } catch (error) {
+
+            if (error.status === 401) {
+
+                logout();
+                return;
+            }
+
+            setPropiedadSeleccionada(null);
+
+            setErrorDesactivacion(
+                error.message ||
+                'No se pudo desactivar la propiedad'
+            );
+
+        } finally {
+
+            setDesactivando(false);
+
+        }
+    };
 
     useEffect(() => {
 
@@ -157,6 +222,30 @@ const ListadoPropiedades = () => {
 
                 </div>
 
+            )}
+
+            {errorDesactivacion && (
+                <div
+                    role="alert"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+                >
+                    <div className="flex items-center gap-3">
+
+                        <AlertCircle size={20} className="shrink-0" />
+
+                        <span>{errorDesactivacion}</span>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={() => setErrorDesactivacion('')}
+                        aria-label="Cerrar mensaje"
+                        className="cursor-pointer rounded-lg p-1 hover:bg-red-100"
+                    >
+                        <X size={18} />
+                    </button>
+                </div>
             )}
 
             {/* Estadísticas */}
@@ -290,6 +379,7 @@ const ListadoPropiedades = () => {
 
                         <TablaPropiedades
                             propiedades={propiedades}
+                            onDesactivar={solicitarDesactivacion}
                         />
 
                         {paginacion?.total_paginas > 1 && (
@@ -313,6 +403,17 @@ const ListadoPropiedades = () => {
                 )}
 
             </section>
+            <ModalConfirmacion
+                abierto={Boolean(propiedadSeleccionada)}
+                titulo="¿Desactivar propiedad?"
+                mensaje={`Estás por desactivar "${propiedadSeleccionada?.titulo ?? ''}". La propiedad dejará de estar disponible en el catálogo público, pero se conservará su información.`}
+                textoConfirmar="Desactivar propiedad"
+                textoCancelar="Cancelar"
+                variante="eliminar"
+                procesando={desactivando}
+                onConfirmar={confirmarDesactivacion}
+                onCancelar={cancelarDesactivacion}
+            />
 
         </div>
     );
