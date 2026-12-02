@@ -263,6 +263,25 @@ const TablaPropiedades = ({
                                             );
                                         }
 
+
+                                        if (
+                                            accion.nombre === 'Administrar imágenes' &&
+                                            propiedad.estado === 'activa'
+                                        ) {
+                                            return (
+                                                <Link
+                                                    key={accion.nombre}
+                                                    to={`/admin/propiedades/${propiedad.id_propiedad}/imagenes`}
+                                                    title={accion.nombre}
+                                                    aria-label={accion.nombre}
+                                                    className={`cursor-pointer rounded-lg p-2 transition ${accion.color}`}
+                                                >
+                                                    <Icon size={18} />
+                                                </Link>
+                                            );
+                                        }
+
+
                                         return (
                                             <button
                                                 key={accion.nombre}

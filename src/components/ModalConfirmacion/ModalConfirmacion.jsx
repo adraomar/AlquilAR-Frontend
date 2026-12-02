@@ -5,7 +5,9 @@ import {
     X,
     Building2,
     Trash2,
-    LoaderCircle
+    LoaderCircle,
+    ImagePlus,
+    Star
 } from 'lucide-react';
 
 const VARIANTES = {
@@ -24,6 +26,14 @@ const VARIANTES = {
     eliminar: {
         icono: Trash2,
         color: 'bg-red-50 text-[#E11D2E]'
+    },
+    imagen: {
+        icono: ImagePlus,
+        color: 'bg-blue-50 text-blue-600'
+    },
+    portada: {
+        icono: Star,
+        color: 'bg-amber-50 text-amber-600'
     }
 };
 

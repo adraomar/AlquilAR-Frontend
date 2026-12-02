@@ -15,6 +15,7 @@ import ListadoPropiedades from '../pages/Admin/Propiedades/ListadoPropiedades';
 import NuevaPropiedad from '../pages/Admin/Propiedades/NuevaPropiedad';
 import EditarPropiedad from '../pages/Admin/Propiedades/EditarPropiedad';
 import ListadoPublicaciones from '../pages/Admin/Publicaciones/ListadoPublicaciones';
+import ImagenesPropiedad from '../pages/Admin/Propiedades/ImagenesPropiedad.jsx';
 
 // Layouts
 import AdminLayout from '../components/AdminLayout/AdminLayout';
@@ -113,15 +114,21 @@ const RoutesMap = () => {
                                 element={<NuevaPropiedad />}
                             />
 
-                            <Route 
-                                path="propiedades/:id/editar" 
-                                element={<EditarPropiedad/>} 
+                            <Route
+                                path="propiedades/:id/editar"
+                                element={<EditarPropiedad />}
+                            />
+
+                            <Route
+                                path="propiedades/:id/imagenes"
+                                element={<ImagenesPropiedad />}
                             />
 
                             <Route
                                 path="publicaciones"
                                 element={<ListadoPublicaciones />}
                             />
+
 
                         </Route>
 
