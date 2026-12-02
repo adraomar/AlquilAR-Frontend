@@ -1,8 +1,12 @@
-import React, { useState } from 'react'
+
+import { useEffect, useState } from 'react';
+
 import {
     Images,
     ImageOff,
-    Info
+    Info,
+    Trash2,
+    X
 } from 'lucide-react';
 
 import ImagenPropiedadCard from '../ImagenPropiedadCard/ImagenPropiedadCard';
@@ -13,41 +17,151 @@ const GaleriaImagenes = ({
     maxImagenes = 10,
     ocupado = false,
     imagenProcesando = null,
+    imagenesProcesando = [],
+    eliminandoMultiples = false,
     onPortada,
-    onEliminar
+    onEliminar,
+    onEliminarMultiples
 }) => {
-    const [imagenSeleccionada, setImagenSeleccionada] = useState(null);
-    const [imagenAEliminar, setImagenAEliminar] = useState(null);
-    const [mensajeEliminacion, setMensajeEliminacion] = useState('');
 
-    // Ordenar la portada primero
-    const imagenesOrdenadas = [...imagenes].sort((a, b) => {
+    // Confirmación de portada
+    const [imagenSeleccionada, setImagenSeleccionada] =
+        useState(null);
 
-        const diferenciaPortada =
-            Number(b.es_portada) - Number(a.es_portada);
+    // Confirmación de eliminación individual
+    const [imagenAEliminar, setImagenAEliminar] =
+        useState(null);
 
-        if (diferenciaPortada !== 0) {
-            return diferenciaPortada;
+    const [mensajeEliminacion, setMensajeEliminacion] =
+        useState('');
+
+    // Selección múltiple
+    const [idsSeleccionados, setIdsSeleccionados] =
+        useState([]);
+
+    // Confirmación de eliminación múltiple
+    const [confirmacionMultiple, setConfirmacionMultiple] =
+        useState(null);
+
+    // Ordenar imágenes: portada primero
+    const imagenesOrdenadas = [...imagenes].sort(
+        (a, b) => {
+
+            const diferenciaPortada =
+                Number(b.es_portada) -
+                Number(a.es_portada);
+
+            if (diferenciaPortada !== 0) {
+                return diferenciaPortada;
+            }
+
+            return (
+                Number(a.orden) - Number(b.orden) ||
+                Number(a.id_imagen) - Number(b.id_imagen)
+            );
         }
+    );
 
-        return (
-            Number(a.orden) - Number(b.orden) ||
-            Number(a.id_imagen) - Number(b.id_imagen)
+    // Selecciones que todavía existen en la galería
+    const idsValidos = idsSeleccionados.filter(
+        id => imagenes.some(
+            imagen => Number(imagen.id_imagen) === id
+        )
+    );
+
+    const cantidadSeleccionada = idsValidos.length;
+
+    const modoSeleccion = cantidadSeleccionada > 0;
+
+    const todasSeleccionadas =
+        imagenes.length > 0 &&
+        cantidadSeleccionada === imagenes.length;
+
+    const modalAbierto = Boolean(
+        imagenSeleccionada ||
+        imagenAEliminar ||
+        confirmacionMultiple
+    );
+
+    const bloqueado = ocupado || modalAbierto;
+
+    // Limpiar selecciones que ya no existen
+    useEffect(() => {
+
+        setIdsSeleccionados(prev => {
+
+            const nuevosIds = prev.filter(
+                id => imagenes.some(
+                    imagen => Number(imagen.id_imagen) === id
+                )
+            );
+
+            return nuevosIds.length === prev.length
+                ? prev
+                : nuevosIds;
+        });
+
+    }, [imagenes]);
+
+    // ==============================
+    // SELECCIÓN MÚLTIPLE
+    // ==============================
+
+    const seleccionarImagen = (idImagen) => {
+
+        if (bloqueado) return;
+
+        const id = Number(idImagen);
+
+        setIdsSeleccionados(prev =>
+
+            prev.includes(id)
+                ? prev.filter(item => item !== id)
+                : [...prev, id]
+
         );
+    };
 
-    });
+    const seleccionarTodas = () => {
 
-    // Solicitar cambio de portada
+        if (bloqueado) return;
+
+        if (todasSeleccionadas) {
+
+            setIdsSeleccionados([]);
+
+        } else {
+
+            setIdsSeleccionados(
+                imagenes.map(
+                    imagen => Number(imagen.id_imagen)
+                )
+            );
+        }
+    };
+
+    const limpiarSeleccion = () => {
+
+        if (bloqueado) return;
+
+        setIdsSeleccionados([]);
+    };
+
+    // ==============================
+    // CAMBIO DE PORTADA
+    // ==============================
+
     const solicitarPortada = (imagen) => {
 
-        if (ocupado || Number(imagen.es_portada) === 1) {
-            return;
-        }
+        if (
+            bloqueado ||
+            modoSeleccion ||
+            Number(imagen.es_portada) === 1
+        ) return;
 
         setImagenSeleccionada(imagen);
     };
 
-    // Cancelar confirmación
     const cancelarPortada = () => {
 
         if (ocupado) return;
@@ -55,7 +169,6 @@ const GaleriaImagenes = ({
         setImagenSeleccionada(null);
     };
 
-    // Confirmar cambio de portada
     const confirmarPortada = async () => {
 
         if (!imagenSeleccionada || ocupado) return;
@@ -65,10 +178,13 @@ const GaleriaImagenes = ({
         setImagenSeleccionada(null);
     };
 
-    // Solicitar Eliminacion
+    // ==============================
+    // ELIMINACIÓN INDIVIDUAL
+    // ==============================
+
     const solicitarEliminacion = (imagen) => {
 
-        if (ocupado) return;
+        if (bloqueado || modoSeleccion) return;
 
         const nombre =
             imagen.nombre_original || 'seleccionada';
@@ -89,19 +205,19 @@ const GaleriaImagenes = ({
         }
 
         setMensajeEliminacion(mensaje);
+
         setImagenAEliminar(imagen);
     };
 
-    // Cancelar Eliminacion
     const cancelarEliminacion = () => {
 
         if (ocupado) return;
 
         setImagenAEliminar(null);
+
         setMensajeEliminacion('');
     };
 
-    // Confirmar eliminación
     const confirmarEliminacion = async () => {
 
         if (!imagenAEliminar || ocupado) return;
@@ -109,18 +225,104 @@ const GaleriaImagenes = ({
         await onEliminar(imagenAEliminar.id_imagen);
 
         setImagenAEliminar(null);
+
         setMensajeEliminacion('');
     };
 
+    // ==============================
+    // ELIMINACIÓN MÚLTIPLE
+    // ==============================
+
+    const solicitarEliminacionMultiple = () => {
+
+        if (
+            bloqueado ||
+            cantidadSeleccionada === 0 ||
+            !onEliminarMultiples
+        ) return;
+
+        const ids = [...idsValidos];
+
+        const cantidad = ids.length;
+
+        const incluyePortada = imagenes.some(
+            imagen =>
+                Number(imagen.es_portada) === 1 &&
+                ids.includes(Number(imagen.id_imagen))
+        );
+
+        const eliminaTodas =
+            cantidad === imagenes.length;
+
+        const titulo = cantidad === 1
+            ? '¿Eliminar 1 imagen?'
+            : `¿Eliminar ${cantidad} imágenes?`;
+
+        let mensaje = cantidad === 1
+            ? 'Estás por eliminar permanentemente la imagen seleccionada.'
+            : `Estás por eliminar permanentemente las ${cantidad} imágenes seleccionadas.`;
+
+        mensaje +=
+            ' Esta acción no se puede deshacer.';
+
+        if (eliminaTodas) {
+
+            mensaje +=
+                ' La propiedad quedará sin fotografías.';
+
+        } else if (incluyePortada) {
+
+            mensaje +=
+                ' La selección incluye la portada actual. Se asignará automáticamente otra imagen como portada.';
+
+        }
+
+        // Guardar una copia fija de la confirmación
+        setConfirmacionMultiple({
+            ids,
+            titulo,
+            mensaje
+        });
+    };
+
+    const cancelarEliminacionMultiple = () => {
+
+        if (ocupado) return;
+
+        setConfirmacionMultiple(null);
+    };
+
+    const confirmarEliminacionMultiple = async () => {
+
+        if (!confirmacionMultiple || ocupado) return;
+
+        const eliminado = await onEliminarMultiples(
+            confirmacionMultiple.ids
+        );
+
+        if (eliminado) {
+
+            setIdsSeleccionados([]);
+
+        }
+
+        setConfirmacionMultiple(null);
+    };
+
+    // ==============================
+    // INTERFAZ
+    // ==============================
+
     return (
-        <section className="space-y-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-6">
+
+        <section className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-6">
 
             {/* Encabezado */}
             <div className="flex flex-wrap items-center justify-between gap-4">
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3">
 
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-50 text-[#E11D2E]">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-[#E11D2E]">
 
                         <Images size={24} />
 
@@ -142,32 +344,28 @@ const GaleriaImagenes = ({
 
                 <span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600">
 
-                    {imagenes.length} / {maxImagenes} imágenes
+                    {imagenes.length}/{maxImagenes} imágenes
 
                 </span>
 
             </div>
 
-            {/* Galería vacía */}
             {imagenes.length === 0 ? (
 
+                /* Galería vacía */
                 <div className="flex flex-col items-center rounded-xl border border-dashed border-gray-200 bg-gray-50 px-5 py-12 text-center">
 
-                    <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-
-                        <ImageOff size={30} />
-
-                    </div>
+                    <ImageOff
+                        size={44}
+                        className="mb-4 text-gray-400"
+                    />
 
                     <h3 className="font-semibold text-[#111827]">
                         Todavía no hay imágenes
                     </h3>
 
-                    <p className="mt-2 max-w-sm text-sm text-gray-500">
-
-                        Subí fotografías utilizando el formulario
-                        de carga para comenzar a completar la galería.
-
+                    <p className="mt-2 text-sm text-gray-500">
+                        Subí fotografías para comenzar a completar la galería.
                     </p>
 
                 </div>
@@ -179,15 +377,100 @@ const GaleriaImagenes = ({
                     {/* Información sobre la portada */}
                     <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-700">
 
-                        <Info size={19} className="mt-0.5 shrink-0" />
+                        <Info
+                            size={19}
+                            className="shrink-0"
+                        />
 
                         <p>
-
-                            La imagen seleccionada como portada será
-                            la fotografía principal que se mostrará
-                            en el catálogo público.
-
+                            La imagen de portada será la fotografía principal que se mostrará en el catálogo público.
                         </p>
+
+                    </div>
+
+                    {/* Barra de selección múltiple */}
+                    <div className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4 transition ${
+                        modoSeleccion
+                            ? 'border-red-200 bg-red-50/50'
+                            : 'border-gray-200 bg-gray-50'
+                    }`}>
+
+                        <div className="flex flex-wrap items-center gap-4">
+
+                            <label className="flex cursor-pointer items-center gap-2">
+
+                                <input
+                                    type="checkbox"
+                                    checked={todasSeleccionadas}
+                                    ref={elemento => {
+
+                                        if (elemento) {
+
+                                            elemento.indeterminate =
+                                                modoSeleccion &&
+                                                !todasSeleccionadas;
+
+                                        }
+                                    }}
+                                    disabled={bloqueado}
+                                    onChange={seleccionarTodas}
+                                    className="h-4 w-4 cursor-pointer accent-[#E11D2E] disabled:cursor-not-allowed"
+                                />
+
+                                <span className="text-sm font-medium text-gray-700">
+                                    Seleccionar todas
+                                </span>
+
+                            </label>
+
+                            <span className="text-sm font-medium text-gray-500">
+
+                                {cantidadSeleccionada === 1
+                                    ? '1 imagen seleccionada'
+                                    : `${cantidadSeleccionada} imágenes seleccionadas`}
+
+                            </span>
+
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+
+                            {modoSeleccion && (
+
+                                <button
+                                    type="button"
+                                    disabled={bloqueado}
+                                    onClick={limpiarSeleccion}
+                                    className="flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+
+                                    <X size={15} />
+
+                                    Limpiar selección
+
+                                </button>
+
+                            )}
+
+                            <button
+                                type="button"
+                                disabled={
+                                    bloqueado ||
+                                    !modoSeleccion ||
+                                    !onEliminarMultiples
+                                }
+                                onClick={solicitarEliminacionMultiple}
+                                className="flex cursor-pointer items-center gap-2 rounded-lg bg-[#E11D2E] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+
+                                <Trash2 size={16} />
+
+                                Eliminar seleccionadas
+                                ({cantidadSeleccionada})
+
+                            </button>
+
+                        </div>
 
                     </div>
 
@@ -199,10 +482,20 @@ const GaleriaImagenes = ({
                             <ImagenPropiedadCard
                                 key={imagen.id_imagen}
                                 imagen={imagen}
-                                ocupado={ocupado}
+                                ocupado={bloqueado}
                                 procesando={
-                                    imagenProcesando === imagen.id_imagen
+                                    imagenProcesando === imagen.id_imagen ||
+                                    imagenesProcesando.includes(
+                                        Number(imagen.id_imagen)
+                                    )
                                 }
+                                seleccionada={
+                                    idsValidos.includes(
+                                        Number(imagen.id_imagen)
+                                    )
+                                }
+                                modoSeleccion={modoSeleccion}
+                                onSeleccionar={seleccionarImagen}
                                 onPortada={solicitarPortada}
                                 onEliminar={solicitarEliminacion}
                             />
@@ -215,7 +508,7 @@ const GaleriaImagenes = ({
 
             )}
 
-            {/* Confirmación de portada */}
+            {/* Modal de cambio de portada */}
             <ModalConfirmacion
                 abierto={Boolean(imagenSeleccionada)}
                 titulo="¿Cambiar imagen de portada?"
@@ -228,7 +521,7 @@ const GaleriaImagenes = ({
                 onCancelar={cancelarPortada}
             />
 
-            {/* Confirmación de eliminación */}
+            {/* Modal de eliminación individual */}
             <ModalConfirmacion
                 abierto={Boolean(imagenAEliminar)}
                 titulo="¿Eliminar imagen?"
@@ -241,8 +534,22 @@ const GaleriaImagenes = ({
                 onCancelar={cancelarEliminacion}
             />
 
-        </section>
-    )
-}
+            {/* Modal de eliminación múltiple */}
+            <ModalConfirmacion
+                abierto={Boolean(confirmacionMultiple)}
+                titulo={confirmacionMultiple?.titulo || ''}
+                mensaje={confirmacionMultiple?.mensaje || ''}
+                textoConfirmar="Eliminar seleccionadas"
+                textoCancelar="Cancelar"
+                variante="eliminar"
+                procesando={eliminandoMultiples}
+                onConfirmar={confirmarEliminacionMultiple}
+                onCancelar={cancelarEliminacionMultiple}
+            />
 
-export default GaleriaImagenes
+        </section>
+
+    );
+};
+
+export default GaleriaImagenes;

@@ -114,3 +114,30 @@ export const eliminarImagen = async (
 
     return procesarRespuesta(response);
 };
+
+
+export const eliminarMultiplesImagenes = async (
+    token,
+    idPropiedad,
+    idsImagenes
+) => {
+
+    const response = await fetch(
+        `${API_URL}/propiedades/${encodeURIComponent(idPropiedad)}/imagenes`,
+        {
+            method: 'DELETE',
+
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            },
+
+            body: JSON.stringify({
+                ids_imagenes: idsImagenes
+            })
+        }
+    );
+
+    return procesarRespuesta(response);
+};
+

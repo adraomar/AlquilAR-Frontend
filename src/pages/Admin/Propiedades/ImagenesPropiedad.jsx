@@ -30,6 +30,8 @@ const ImagenesPropiedadContenido = ({ id }) => {
         cargando,
         subiendo,
         imagenProcesando,
+        eliminandoMultiples,
+        imagenesProcesando,
         ocupado,
         error,
         errorOperacion,
@@ -40,6 +42,7 @@ const ImagenesPropiedadContenido = ({ id }) => {
         cargarImagenes,
         establecerPortada,
         borrarImagen,
+        borrarMultiplesImagenes,
         recargar,
         limpiarMensaje,
         limpiarError
@@ -336,9 +339,13 @@ const ImagenesPropiedadContenido = ({ id }) => {
                                 maxImagenes={maxImagenes}
                                 ocupado={ocupado}
                                 imagenProcesando={imagenProcesando}
+                                imagenesProcesando={imagenesProcesando}
+                                eliminandoMultiples={eliminandoMultiples}
                                 onPortada={establecerPortada}
                                 onEliminar={borrarImagen}
+                                onEliminarMultiples={borrarMultiplesImagenes}
                             />
+
 
                         </>
 

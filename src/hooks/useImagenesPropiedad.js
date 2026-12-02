@@ -7,7 +7,8 @@ import {
     obtenerImagenes,
     subirImagenes,
     cambiarPortada,
-    eliminarImagen
+    eliminarImagen,
+    eliminarMultiplesImagenes
 } from '../services/imagenes.api';
 
 import {
@@ -36,8 +37,9 @@ const useImagenesPropiedad = (idPropiedad) => {
     const [cargando, setCargando] = useState(true);
     const [subiendo, setSubiendo] = useState(false);
 
-    const [imagenProcesando, setImagenProcesando] =
-        useState(null);
+    const [imagenProcesando, setImagenProcesando] = useState(null);
+    const [eliminandoMultiples, setEliminandoMultiples] = useState(false);
+    const [imagenesProcesando, setImagenesProcesando] = useState([]);
 
     // Mensajes
     const [error, setError] = useState('');
@@ -55,7 +57,7 @@ const useImagenesPropiedad = (idPropiedad) => {
         MAX_IMAGENES - imagenes.length
     );
 
-    const ocupado = subiendo || imagenProcesando !== null;
+    const ocupado = subiendo || imagenProcesando !== null || eliminandoMultiples;
 
     // Obtener propiedad e imágenes
     useEffect(() => {
@@ -355,6 +357,126 @@ const useImagenesPropiedad = (idPropiedad) => {
         }
     };
 
+
+    const borrarMultiplesImagenes = async (idsImagenes) => {
+
+        // Evitar operaciones simultáneas
+        if (
+            operacionEnCurso.current ||
+            cargando ||
+            propiedad?.estado !== 'activa'
+        ) {
+            return false;
+        }
+
+        setErrorOperacion('');
+        setMensaje('');
+
+        // Validar selección
+        if (
+            !Array.isArray(idsImagenes) ||
+            idsImagenes.length === 0
+        ) {
+
+            setErrorOperacion(
+                'Seleccioná al menos una imagen para eliminar.'
+            );
+
+            return false;
+        }
+
+        // Normalizar identificadores
+        const idsNormalizados = idsImagenes.map(Number);
+
+        // Eliminar identificadores duplicados
+        const idsUnicos = [...new Set(idsNormalizados)];
+
+        // Validar identificadores
+        if (
+            idsUnicos.length > MAX_IMAGENES ||
+            idsUnicos.some(
+                id => !Number.isSafeInteger(id) || id <= 0
+            )
+        ) {
+
+            setErrorOperacion(
+                'La selección de imágenes no es válida.'
+            );
+
+            return false;
+        }
+
+        // Verificar que las imágenes pertenezcan
+        // a la galería actual
+        const seleccionValida = idsUnicos.every(
+            id => imagenes.some(
+                imagen => Number(imagen.id_imagen) === id
+            )
+        );
+
+        if (!seleccionValida) {
+
+            setErrorOperacion(
+                'Una o más imágenes seleccionadas ya no están disponibles. Actualizá la galería.'
+            );
+
+            return false;
+        }
+
+        operacionEnCurso.current = true;
+
+        try {
+
+            setEliminandoMultiples(true);
+
+            setImagenesProcesando(idsUnicos);
+
+            // Ejecutar petición HTTP
+            const resultado = await eliminarMultiplesImagenes(
+                token,
+                idPropiedad,
+                idsUnicos
+            );
+
+            // Actualizar galería con la respuesta del backend
+            setImagenes(resultado.data);
+
+            // Mostrar mensaje de éxito
+            setMensaje(
+                resultado.message ||
+                'Imágenes eliminadas correctamente'
+            );
+
+            // Advertir sobre posibles archivos físicos
+            // pendientes de eliminación
+            if (
+                Number(resultado.archivos_pendientes_limpieza) > 0
+            ) {
+
+                setErrorOperacion(
+                    'Las imágenes fueron eliminadas de la galería, pero algunos archivos físicos quedaron pendientes de limpieza.'
+                );
+            }
+
+            return true;
+
+        } catch (error) {
+
+            manejarError(error);
+
+            return false;
+
+        } finally {
+
+            setEliminandoMultiples(false);
+
+            setImagenesProcesando([]);
+
+            operacionEnCurso.current = false;
+
+        }
+    };
+
     const recargar = () => {
 
         if (operacionEnCurso.current) return;
@@ -374,6 +496,8 @@ const useImagenesPropiedad = (idPropiedad) => {
         cargando,
         subiendo,
         imagenProcesando,
+        eliminandoMultiples,
+        imagenesProcesando,
         ocupado,
         error,
         errorOperacion,
@@ -384,6 +508,7 @@ const useImagenesPropiedad = (idPropiedad) => {
         cargarImagenes,
         establecerPortada,
         borrarImagen,
+        borrarMultiplesImagenes,
         recargar,
         limpiarMensaje,
         limpiarError

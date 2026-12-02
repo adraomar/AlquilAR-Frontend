@@ -1,4 +1,4 @@
-import { useEffect, useRef, useId } from 'react';
+import { useLayoutEffect, useRef, useId } from 'react';
 import {
     TriangleAlert,
     Save,
@@ -58,18 +58,19 @@ const ModalConfirmacion = ({
 
     const Icon = configuracion.icono;
 
-    useEffect(() => {
+    useLayoutEffect(() => {
 
         const dialog = dialogRef.current;
-
         if (!dialog) return;
 
         if (abierto && !dialog.open) {
             dialog.showModal();
+
         }
 
         if (!abierto && dialog.open) {
             dialog.close();
+
         }
 
     }, [abierto]);
